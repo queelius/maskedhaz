@@ -12,9 +12,11 @@
 \item{...}{Additional arguments (currently unused).}
 }
 \value{
-A function with signature \code{function(theta, n, tau = Inf, p = 0, ...)}
+A function with signature \code{function(theta, n, tau = Inf, p = 0)}
 that returns a data frame with columns for lifetime, observation type, and
-candidate sets.
+candidate sets. All rows are \code{"exact"} or \code{"right"}: unlike the
+\code{rdata} methods in \pkg{maskedcauses}, this one has no \code{observe}
+argument, and supplying one is an error.
 }
 \description{
 Returns a function that generates random masked series system data from the

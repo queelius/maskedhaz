@@ -68,7 +68,8 @@ loglik.dfr_series_md <- function(model, ...) {
 
     if (!identical(df, cached_df)) {
       cached_d  <<- extract_md_data(df, defaults$lifetime, defaults$omega,
-                                    defaults$candset, defaults$lifetime_upper)
+                                    defaults$candset, defaults$lifetime_upper,
+                                    m = m)
       cached_df <<- df
     }
     d <- cached_d

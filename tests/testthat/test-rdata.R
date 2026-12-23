@@ -69,6 +69,9 @@ test_that("rdata errors on invalid parameters", {
                "p must be in")
   expect_error(rdata_fn(theta = c(0.1, 0.2, 0.3), n = 10, p = 2),
                "p must be in")
+  # Observation schemes are not supported; ignoring one would return exact data
+  expect_error(rdata_fn(theta = c(0.1, 0.2, 0.3), n = 10,
+                        observe = maskedcauses::observe_periodic(5, 20)))
 })
 
 test_that("rdata works with custom column names", {

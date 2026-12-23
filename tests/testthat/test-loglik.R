@@ -87,3 +87,15 @@ test_that("loglik with singleton candidate sets (known cause)", {
   val <- ll_fn(df, par = c(0.1, 0.2, 0.3))
   expect_true(is.finite(val))
 })
+
+test_that("candidate columns must match the model's components", {
+  df <- data.frame(t = 1, omega = "exact", x1 = TRUE, x2 = FALSE, x3 = FALSE)
+  par <- c(0.1, 0.2, 0.3)
+  ll <- loglik(make_exp_model())
+  expect_true(is.finite(ll(df, par)))
+
+  # A fourth suspect cannot be dropped without changing the likelihood
+  expect_error(ll(cbind(df, x4 = TRUE), par))
+  # x2..x4 are not components 1..3
+  expect_error(ll(setNames(df, c("t", "omega", "x2", "x3", "x4")), par))
+})

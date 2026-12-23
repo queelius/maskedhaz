@@ -59,6 +59,12 @@ the causing component is partially observed through candidate sets.
 \item{\code{"interval"}}{Failed in interval (t, t_upper)}
 }
 
+\strong{Parameters must be positive.} The log-likelihood is \code{-Inf}
+whenever any parameter is zero or negative. For a custom hazard with a signed
+parameter, such as a log-rate or a covariate coefficient, a fit that starts
+at positive values stops near zero and can still report convergence. Rewrite
+such a hazard in terms of positive parameters before using it here.
+
 \strong{Masking conditions}:
 \describe{
 \item{C1}{Failed component is in candidate set with probability 1}

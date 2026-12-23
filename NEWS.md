@@ -1,3 +1,19 @@
+# maskedhaz (development version)
+
+* `rdata()` ignored the `observe` argument that the `maskedcauses` models
+  accept, and returned exact data without a warning. It now stops with an
+  error. If you passed `observe` to a `maskedhaz` model, your simulated data
+  did not follow the scheme you asked for; repeat that simulation.
+* `loglik()`, and so `score()`, `hess_loglik()` and `fit()`, ignored candidate
+  set columns beyond the number of components in the model. Data with a column
+  `x4` and a three-component model gave an ordinary-looking answer that left
+  out the fourth suspect. The candidate columns must now be numbered 1 to the
+  number of components. Refit if your data had more candidate columns than
+  components.
+* The help page for `dfr_series_md()` now says that all parameters must be
+  positive. A custom hazard with a signed parameter, such as a log-rate, can
+  otherwise give a fit that stops near zero and reports convergence.
+
 # maskedhaz 0.1.0
 
 Initial CRAN release.

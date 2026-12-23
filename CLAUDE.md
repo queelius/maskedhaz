@@ -30,10 +30,11 @@ Always run `devtools::document()` after modifying roxygen2 comments. NAMESPACE i
 - `likelihood.model` — Likelihood model interface + `fisher_mle` class
 - `generics` — Generic function infrastructure (`fit`)
 - `numDeriv` — Numerical score and Hessian
+- `maskedcauses`: owns the `cause_probability` and `conditional_cause_probability` generics; also used for cross-validation against closed forms
 - `stats` — `integrate`, `optim`, `runif`
 
 **Optional (Suggests):**
-- `maskedcauses` — Cross-validation against closed-form exponential/Weibull
+- `algebraic.mle`, `hypothesize`: used in vignettes
 - `testthat`, `knitr`, `rmarkdown`
 
 ## Architecture
@@ -131,4 +132,4 @@ Exponential series systems are **not identifiable** for individual rates from sy
 - **C2**: Candidate sets are generated uniformly given the failed component
 - **C3**: Masking probabilities are independent of system parameters
 
-These conditions come from the foundational paper at `~/github/papers/masked-causes-in-series-systems/paper.tex` (Theorem 7).
+These conditions come from the foundational paper at `~/github/archived/masked/masked-causes-in-series-systems/paper.tex` (Theorem 7).

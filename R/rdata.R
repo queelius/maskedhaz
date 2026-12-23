@@ -7,9 +7,11 @@
 #'
 #' @param model A \code{\link{dfr_series_md}} object.
 #' @param ... Additional arguments (currently unused).
-#' @return A function with signature \code{function(theta, n, tau = Inf, p = 0, ...)}
+#' @return A function with signature \code{function(theta, n, tau = Inf, p = 0)}
 #'   that returns a data frame with columns for lifetime, observation type, and
-#'   candidate sets.
+#'   candidate sets. All rows are \code{"exact"} or \code{"right"}: unlike the
+#'   \code{rdata} methods in \pkg{maskedcauses}, this one has no \code{observe}
+#'   argument, and supplying one is an error.
 #'
 #' @examples
 #' model <- dfr_series_md(components = list(
@@ -27,7 +29,9 @@ rdata.dfr_series_md <- function(model, ...) {
   series <- model$series
   m <- series$m
 
-  function(theta, n, tau = Inf, p = 0, ...) {
+  # No `...` here: an unsupported argument such as `observe` must be an error,
+  # not silently produce exact data.
+  function(theta, n, tau = Inf, p = 0) {
     if (any(theta <= 0)) stop("All parameters must be positive")
     if (p < 0 || p > 1) stop("p must be in [0, 1]")
 
