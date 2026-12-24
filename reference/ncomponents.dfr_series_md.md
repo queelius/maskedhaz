@@ -24,3 +24,13 @@ ncomponents(x, ...)
 ## Value
 
 Integer, the number of components.
+
+## Examples
+
+``` r
+model <- dfr_series_md(components = list(
+  dfr_exponential(0.1), dfr_exponential(0.2), dfr_exponential(0.3)
+))
+ncomponents(model)   # 3
+#> [1] 3
+```

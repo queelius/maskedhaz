@@ -7,7 +7,7 @@ candidate set matrix, and validates observation types.
 ## Usage
 
 ``` r
-extract_md_data(df, lifetime, omega, candset, lifetime_upper = NULL)
+extract_md_data(df, lifetime, omega, candset, lifetime_upper = NULL, m = NULL)
 ```
 
 ## Arguments
@@ -31,6 +31,11 @@ extract_md_data(df, lifetime, omega, candset, lifetime_upper = NULL)
 - lifetime_upper:
 
   column name for interval upper bound
+
+- m:
+
+  number of components in the model. When given, the candidate set
+  columns must be numbered 1 to `m`.
 
 ## Value
 

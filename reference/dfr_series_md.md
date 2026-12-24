@@ -26,7 +26,7 @@ dfr_series_md(
 - series:
 
   A
-  [`dfr_dist_series`](https://queelius.github.io/dfr.dist.series/reference/dfr_dist_series.html)
+  [`dfr_dist_series`](https://queelius.github.io/serieshaz/reference/dfr_dist_series.html)
   object. Ignored if `components` is provided.
 
 - components:
@@ -89,6 +89,27 @@ candidate sets.
 
   Failed in interval (t, t_upper)
 
+**Parameters must be positive.** The log-likelihood is `-Inf` whenever
+any parameter is zero or negative. For a custom hazard with a signed
+parameter, such as a log-rate or a covariate coefficient, a fit that
+starts at positive values stops near zero, and `converged` is then
+`FALSE`. Rewrite such a hazard in terms of positive parameters before
+using it here.
+
+**Fitting.** [`fit()`](https://generics.r-lib.org/reference/fit.html),
+[`score()`](https://queelius.github.io/likelihood.model/reference/score.html)
+and
+[`hess_loglik()`](https://queelius.github.io/likelihood.model/reference/hess_loglik.html)
+are the defaults from likelihood.model. They work the same in any unit
+of time, and `converged` is `TRUE` only when the estimate was checked to
+be close to a maximum. No bounds are needed to keep the parameters
+positive. When an estimate is close to zero compared with its
+uncertainty, its standard error is not reliable, because the likelihood
+cannot be evaluated on the other side of zero. With
+`method = "L-BFGS-B"`, `lower` and `upper` are respected; that method
+stops with an error if it tries values at which the log-likelihood is
+not finite, and then `"Nelder-Mead"` or `"BFGS"` is the better choice.
+
 **Masking conditions**:
 
 - C1:
@@ -107,7 +128,7 @@ candidate sets.
 
 [`is_dfr_series_md`](https://queelius.github.io/maskedhaz/reference/is_dfr_series_md.md)
 for the type predicate,
-[`dfr_dist_series`](https://queelius.github.io/dfr.dist.series/reference/dfr_dist_series.html)
+[`dfr_dist_series`](https://queelius.github.io/serieshaz/reference/dfr_dist_series.html)
 for the series distribution,
 [`loglik`](https://queelius.github.io/likelihood.model/reference/loglik.html)
 for the likelihood interface

@@ -1,9 +1,7 @@
 # Decode candidate set matrix from Boolean columns
 
 Extracts Boolean columns matching the pattern `prefix + digits` from a
-data frame and assembles them into a logical matrix. This replaces
-[`md.tools::md_decode_matrix()`](https://queelius.github.io/md.tools/reference/md_decode_matrix.html)
-to avoid the dependency.
+data frame and assembles them into a logical matrix.
 
 ## Usage
 

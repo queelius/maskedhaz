@@ -13,16 +13,11 @@ Create masked-cause series system likelihood models
 
 ## Likelihood Inference
 
-Log-likelihood, score, Hessian, and MLE fitting
+Log-likelihood. The score, the Hessian and fit() come from
+likelihood.model
 
 - [`loglik(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/loglik.dfr_series_md.md)
   : Log-likelihood for masked-cause DFR series systems
-- [`score(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/score.dfr_series_md.md)
-  : Score function for masked-cause DFR series systems
-- [`hess_loglik(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/hess_loglik.dfr_series_md.md)
-  : Hessian of log-likelihood for masked-cause DFR series systems
-- [`fit(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/fit.dfr_series_md.md)
-  : MLE fitting for masked-cause DFR series systems
 
 ## Data Generation
 
@@ -35,10 +30,10 @@ Simulate masked series system failure data
 
 Cause-of-failure probabilities and model inspection
 
-- [`conditional_cause_probability()`](https://queelius.github.io/maskedhaz/reference/conditional_cause_probability.md)
-  : Conditional cause-of-failure probability
-- [`cause_probability()`](https://queelius.github.io/maskedhaz/reference/cause_probability.md)
-  : Marginal cause-of-failure probability
+- [`conditional_cause_probability(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/conditional_cause_probability.dfr_series_md.md)
+  : Conditional cause-of-failure probability for DFR series systems
+- [`cause_probability(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/cause_probability.dfr_series_md.md)
+  : Marginal cause-of-failure probability for DFR series systems
 - [`assumptions(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/assumptions.dfr_series_md.md)
   : Assumptions for masked-cause DFR series systems
 - [`ncomponents(`*`<dfr_series_md>`*`)`](https://queelius.github.io/maskedhaz/reference/ncomponents.dfr_series_md.md)

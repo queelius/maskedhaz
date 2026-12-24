@@ -30,12 +30,17 @@ to see their documentation.
   [`rdata`](https://queelius.github.io/likelihood.model/reference/rdata.html),
   [`score`](https://queelius.github.io/likelihood.model/reference/score.html)
 
+- maskedcauses:
+
+  [`cause_probability`](https://queelius.github.io/maskedcauses/reference/cause_probability.html),
+  [`conditional_cause_probability`](https://queelius.github.io/maskedcauses/reference/conditional_cause_probability.html)
+
 - serieshaz:
 
-  [`component`](https://queelius.github.io/dfr.dist.series/reference/component.html),
-  [`component_hazard`](https://queelius.github.io/dfr.dist.series/reference/component_hazard.html),
-  [`dfr_dist_series`](https://queelius.github.io/dfr.dist.series/reference/dfr_dist_series.html),
-  [`is_dfr_dist_series`](https://queelius.github.io/dfr.dist.series/reference/is_dfr_dist_series.html),
-  [`ncomponents`](https://queelius.github.io/dfr.dist.series/reference/ncomponents.html),
-  [`param_layout`](https://queelius.github.io/dfr.dist.series/reference/param_layout.html),
-  [`sample_components`](https://queelius.github.io/dfr.dist.series/reference/sample_components.html)
+  [`component`](https://queelius.github.io/serieshaz/reference/reexports.html),
+  [`component_hazard`](https://queelius.github.io/serieshaz/reference/component_hazard.html),
+  [`dfr_dist_series`](https://queelius.github.io/serieshaz/reference/dfr_dist_series.html),
+  [`is_dfr_dist_series`](https://queelius.github.io/serieshaz/reference/is_dfr_dist_series.html),
+  [`ncomponents`](https://queelius.github.io/serieshaz/reference/reexports.html),
+  [`param_layout`](https://queelius.github.io/serieshaz/reference/param_layout.html),
+  [`sample_components`](https://queelius.github.io/serieshaz/reference/sample_components.html)

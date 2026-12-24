@@ -1,10 +1,11 @@
-# maskedhaz: Masked-Cause Likelihood Models for DFR Series Systems
+# maskedhaz: Masked-Cause Likelihood Models for Series Systems with Arbitrary Hazard Components
 
 Likelihood-based inference for series systems with masked component
-cause of failure, using arbitrary dynamic failure rate (DFR) component
-distributions. Computes log-likelihood, score, Hessian, and MLE for
-masked data satisfying conditions C1, C2, C3 under general component
-hazard functions.
+cause of failure, using arbitrary dynamic failure rate component
+distributions. Computes log-likelihood, score, Hessian, and maximum
+likelihood estimates for masked data satisfying conditions C1, C2, C3
+under general component hazard functions. Implements the 'series_md'
+protocol defined in the 'maskedcauses' package.
 
 ## Details
 
@@ -51,7 +52,7 @@ Hessian, and MLE for the component parameters.
 
 [`dfr_series_md`](https://queelius.github.io/maskedhaz/reference/dfr_series_md.md)
 for the constructor,
-[`dfr_dist_series`](https://queelius.github.io/dfr.dist.series/reference/dfr_dist_series.html)
+[`dfr_dist_series`](https://queelius.github.io/serieshaz/reference/dfr_dist_series.html)
 for the series distribution,
 [`loglik`](https://queelius.github.io/likelihood.model/reference/loglik.html)
 for the likelihood interface

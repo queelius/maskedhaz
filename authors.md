@@ -9,16 +9,16 @@
 Source:
 [`DESCRIPTION`](https://github.com/queelius/maskedhaz/blob/HEAD/DESCRIPTION)
 
-Towell A (2026). *maskedhaz: Masked-Cause Likelihood Models for DFR
-Series Systems*. R package version 0.1.0,
+Towell A (2026). *maskedhaz: Masked-Cause Likelihood Models for Series
+Systems with Arbitrary Hazard Components*. R package version 0.2.0,
 https://queelius.github.io/maskedhaz/,
 <https://github.com/queelius/maskedhaz>.
 
     @Manual{,
-      title = {maskedhaz: Masked-Cause Likelihood Models for DFR Series Systems},
+      title = {maskedhaz: Masked-Cause Likelihood Models for Series Systems with Arbitrary Hazard Components},
       author = {Alexander Towell},
       year = {2026},
-      note = {R package version 0.1.0,
+      note = {R package version 0.2.0,
         https://queelius.github.io/maskedhaz/},
       url = {https://github.com/queelius/maskedhaz},
     }
