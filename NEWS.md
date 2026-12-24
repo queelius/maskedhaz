@@ -1,5 +1,32 @@
-# maskedhaz (development version)
+# maskedhaz 0.2.0
 
+## Corrected results
+
+* **`fit()` could stop short of the maximum and report convergence.** This
+  happened when the time unit made the scales very large or very small. In one
+  test, Weibull and exponential fits to the same data in units a million times
+  larger or smaller stopped up to 9 log-likelihood units short, with scales off
+  by up to 50% and `converged = TRUE`. Fits with scales near 1 were right. The
+  package now uses the solver in `likelihood.model` 1.1.0, which gives the same
+  answer in any unit and reports convergence only after checking that the
+  estimate is close to a maximum. Refit if your times or scales were in the
+  hundreds or more, or well below 1.
+* **Standard errors could be `NaN` or wrong for the same reason.** `score()` and
+  `hess_loglik()` used a fixed step that was too coarse for scales below about
+  2e-5. They are now the `likelihood.model` defaults, whose steps follow the
+  size of each parameter.
+* **`fit()` ignored `lower` and `upper` without a warning**, so an estimate
+  could lie outside the bounds given with `method = "L-BFGS-B"`. Bounds are now
+  kept.
+* **Rows inspected long after the failure were scored wrongly.** For `"left"`
+  and `"interval"` rows the numerical integral could step over its narrow peak.
+  With component scales near 1, a left-censored row inspected at 10,000 added
+  -138 to the log-likelihood instead of about 0, and one at a million added
+  `-Inf`. Refit if some rows were inspected thousands of component lifetimes
+  after the start. These integrals are also more accurate on ordinary data.
+* `loglik()` stopped with "missing value where TRUE/FALSE needed" when a trial
+  value made the hazard of a component outside the candidate set overflow. A
+  fit with `method = "BFGS"` could stop there. The value is now `-Inf`.
 * `rdata()` ignored the `observe` argument that the `maskedcauses` models
   accept, and returned exact data without a warning. It now stops with an
   error. If you passed `observe` to a `maskedhaz` model, your simulated data
@@ -10,9 +37,26 @@
   out the fourth suspect. The candidate columns must now be numbered 1 to the
   number of components. Refit if your data had more candidate columns than
   components.
+
+## Documentation
+
 * The help page for `dfr_series_md()` now says that all parameters must be
-  positive. A custom hazard with a signed parameter, such as a log-rate, can
-  otherwise give a fit that stops near zero and reports convergence.
+  positive. A custom hazard with a signed parameter, such as a log-rate, gives
+  a fit that stops near zero. Such a fit used to report convergence and now
+  reports `converged = FALSE`.
+* The `hypothesis-tests` vignette combined two tests from the same fit with
+  Fisher's method, which needs independent tests. It now uses a joint Wald test
+  for one data set and keeps Fisher's method for two separate batches. The
+  score test there used 4 degrees of freedom and now uses 2, the number of
+  shapes it tests. No conclusion in the vignette changed.
+* Two vignette examples showed fits that had run out of steps before reaching
+  the maximum. The fit in `custom-components` now uses `method = "BFGS"` and
+  reaches it. The one in `maskedhaz` also has a longer follow-up, because its
+  Gompertz growth rate was estimated at zero. Several sentences in both that
+  did not match the numbers shown were corrected.
+* The `custom-components` vignette said that only the sum of exponential rates
+  can ever be estimated. With exact failure times and partly masked causes the
+  separate rates can be estimated too.
 
 # maskedhaz 0.1.0
 

@@ -99,3 +99,14 @@ test_that("candidate columns must match the model's components", {
   # x2..x4 are not components 1..3
   expect_error(ll(setNames(df, c("t", "omega", "x2", "x3", "x4")), par))
 })
+
+test_that("an overflowing hazard gives -Inf and does not stop a fit", {
+  # Inf * 0 for a component outside the candidate set made the comparison NA,
+  # and fit(method = "BFGS") stopped with "missing value where TRUE/FALSE
+  # needed" when a step tried a large Gompertz rate.
+  model <- dfr_series_md(components = list(dfr_exponential(), dfr_gompertz()),
+                         n_par = c(1L, 2L))
+  df <- data.frame(t = c(50, 60), omega = "exact",
+                   x1 = TRUE, x2 = c(FALSE, TRUE))
+  expect_identical(loglik(model)(df, c(0.1, 0.01, 20)), -Inf)
+})

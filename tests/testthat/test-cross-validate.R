@@ -114,3 +114,42 @@ test_that("loglik matches 2-component exponential reference", {
 
   expect_equal(ll_ours, ll_ref, tolerance = 1e-6)
 })
+
+test_that("Weibull fits match the closed form in every unit of time", {
+  # Scales near 1e6 made fit() stop short of the maximum and report
+  # convergence; scales near 1e-6 left no standard errors.
+  ref <- maskedcauses::wei_series_md_c1_c2_c3()
+  ours <- dfr_series_md(components = list(dfr_weibull(), dfr_weibull()),
+                        n_par = c(2L, 2L))
+  set.seed(11)
+  rows <- likelihood.model::rdata(ref)(theta = c(1.4, 1, 0.8, 2), n = 120,
+                                       tau = 1.5, p = 0.3)
+
+  for (unit in c(1e-6, 1, 1e6)) {
+    df <- transform(rows, t = t * unit)
+    start <- c(1, 1.5 * unit, 1, 1.5 * unit)
+    a <- suppressWarnings(fit(ours)(df, par = start))
+    b <- suppressWarnings(fit(ref)(df, par = start))
+    expect_true(a$converged)
+    expect_equal(coef(a) / coef(b), rep(1, 4), tolerance = 1e-3)
+    expect_equal(diag(vcov(a)) / diag(vcov(b)), rep(1, 4), tolerance = 1e-3)
+  }
+})
+
+test_that("rows inspected long after failure match the closed form", {
+  # The integral stepped over its narrow peak near zero: the row at 1e4 gave
+  # -138 and the row at 1e6 gave -Inf, where the answers are near 0 and -1.
+  ref <- maskedcauses::wei_series_md_c1_c2_c3()
+  ours <- dfr_series_md(components = list(dfr_weibull(), dfr_weibull()),
+                        n_par = c(2L, 2L))
+  theta <- c(2, 1, 1.5, 1.2)
+  late <- data.frame(
+    t = c(1e4, 1e6, 0.5, 5), t_upper = c(NA, NA, 1e6, 1e6),
+    omega = c("left", "left", "interval", "interval"),
+    x1 = TRUE, x2 = c(TRUE, FALSE, TRUE, FALSE)
+  )
+  for (i in seq_len(nrow(late))) {
+    expect_equal(loglik(ours)(late[i, ], theta),
+                 loglik(ref)(late[i, ], theta), tolerance = 1e-6)
+  }
+})

@@ -88,7 +88,8 @@ solver <- fit(device)
 
 # Initialize reasonably far from the truth to exercise the optimizer
 init <- c(2, 8, 0.03, 0.03, 0.2, 6, 1.5)
-result <- solver(df, par = init)
+result <- solver(df, par = init, method = "BFGS")
+result$converged
 ```
 
 Building the comparison table — `coef()` from `stats`, `vcov()` from `stats`, and the `se()` diagonal computation is what `algebraic.mle::se()` wraps:
@@ -106,13 +107,13 @@ comparison <- data.frame(
 comparison
 ```
 
-All seven parameters are recovered within roughly one standard error of truth. Identifiability is comfortable here because the four components have qualitatively different hazard shapes — the system hazard $h_{\text{sys}}(t) = \sum_j h_j(t)$ carries distinguishable contributions from each regime, and each regime dominates a different time window within the 8-year observation horizon.
+All seven parameters are recovered within two standard errors of truth. The fit uses `method = "BFGS"` because the default, Nelder-Mead, runs out of steps with seven parameters and returns `converged = FALSE`. The parameters can be told apart here because the four hazards have different shapes over the 8-year window, and the candidate sets add information about the cause of each failure.
 
 ## Why Identifiability Works for Mixed Families
 
-A fundamental constraint in masked-cause inference: when all components share a family, sometimes only *aggregate* parameters are identifiable from system-level data. The canonical example is exponential components — only $\sum_j \lambda_j$ is identifiable, not the individual rates (see `vignette("censoring-and-masking")` for the details).
+Failure times alone do not always separate the components. The standard example is a system of exponential components: the failure time depends only on $\sum_j \lambda_j$, so the individual rates can be estimated only through the candidate sets, and not at all when every set contains every component (see `vignette("censoring-and-masking")`).
 
-Mixed families break this degeneracy. If component 1 is Weibull (power-law growth) and component 2 is exponential (flat), the system hazard shape tells you which component dominates at which time regime. The likelihood surface separates them cleanly.
+Components with different hazard shapes do not have this problem. If component 1 is Weibull (power-law growth) and component 2 is exponential (flat), the system hazard shape tells you which component dominates at which time regime. The likelihood surface separates them cleanly.
 
 We can visualize this by looking at conditional cause probabilities — given a failure at time $t$, which component was most likely at fault?
 
@@ -130,9 +131,9 @@ legend("topright",
        col = 1:4, lty = 1:4, lwd = 2, bty = "n")
 ```
 
-Three regimes are visible. In early life ($t < 2$), the log-logistic **sensor** and constant-rate **electronics** compete for dominance — both have small but comparable hazards while the Weibull and Gompertz components are still negligible. In mid-life ($t \approx 2$–$6$), the Weibull **battery** rapidly takes over as its power-law hazard $h_1(t) = 3(t/10)^2/10$ scales up. At late life ($t > 10$), the Gompertz **lead wire** competes with the battery — its accelerating hazard $h_3(t) = 0.02 \cdot e^{0.3 t}$ catches up to the battery's quadratic growth. The **electronics** has a flat contribution at rate 0.02 but its *share* declines because other components ramp up around it.
+Three regimes are visible. In the first year the **lead wire** and the constant-rate **electronics** are the likeliest causes, because the other two hazards start at zero. From about year 1 to year 6 the log-logistic **sensor** is the likeliest cause. After that the Gompertz **lead wire** takes over again, as its hazard $h_3(t) = 0.02 \cdot e^{0.3 t}$ accelerates, with the Weibull **battery** second. The **electronics** hazard stays at 0.02, so its *share* declines as the others grow.
 
-The fact that these regimes are temporally separated is exactly what makes the individual parameters identifiable from system-level data — each time window provides a different "view" of which component is contributing. Under a single-family assumption (say, "all Weibull"), the model would be forced to absorb all four physical modes into two aggregate parameters, losing both interpretability and the ability to predict which component will fail next.
+These differences over time are what make the individual parameters identifiable from system-level data. Each time window gives a different "view" of which component is contributing. Under a single-family assumption (say, "all Weibull"), the model would be forced to absorb all four physical modes into two aggregate parameters, losing both interpretability and the ability to predict which component will fail next.
 
 ## Defining Your Own Component
 

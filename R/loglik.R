@@ -28,12 +28,11 @@
 #'
 #' The returned closure caches validated and decoded masked-data extracted
 #' from the data frame across repeated calls with the same \code{df}, so that
-#' the O(n) validation cost is paid only once per \code{optim}/\code{numDeriv}
-#' sweep. The cache is per-closure, kept in the closure's enclosing
-#' environment. This is safe for sequential use; if you share the same
-#' closure object across forked workers (e.g. \code{parallel::mcparallel}),
-#' concurrent writes to the cache are possible but only affect performance,
-#' not correctness.
+#' the O(n) validation cost is paid only once per fit or numerical derivative.
+#' The cache is per-closure, kept in the closure's enclosing environment. This
+#' is safe for sequential use; if you share the same closure object across
+#' forked workers (e.g. \code{parallel::mcparallel}), concurrent writes to the
+#' cache are possible but only affect performance, not correctness.
 #'
 #' @examples
 #' model <- dfr_series_md(components = list(
@@ -59,7 +58,7 @@ loglik.dfr_series_md <- function(model, ...) {
   H_fns <- lapply(series$components, cum_haz)
 
   # Cache the validated/decoded data when called repeatedly with the same df
-  # (e.g. inside optim → numDeriv). identical() is O(1) for same-object input.
+  # (a fit or a numerical derivative). identical() is O(1) for same-object input.
   cached_df <- NULL
   cached_d  <- NULL
 
@@ -98,7 +97,8 @@ loglik.dfr_series_md <- function(model, ...) {
             h_cand <- h_cand + hj * C_ex[, j]
           }
         }
-        if (any(h_cand <= 0)) return(-Inf)
+        # not `any(h_cand <= 0)`: an overflowing hazard gives NaN
+        if (!isTRUE(all(h_cand > 0))) return(-Inf)
         ll <- ll + sum(log(h_cand))
       }
     }
@@ -109,10 +109,8 @@ loglik.dfr_series_md <- function(model, ...) {
       for (i in idx) {
         lower <- if (om == OMEGA_LEFT) 0 else d$t[i]
         upper <- if (om == OMEGA_LEFT) d$t[i] else d$t_upper[i]
-        val <- censored_integral(h_fns, H_fns, par_by_comp, d$C[i, ],
-                                 lower, upper, m)
-        if (!is.finite(val) || val <= 0) return(-Inf)
-        ll <- ll + log(val)
+        ll <- ll + censored_loglik(h_fns, H_fns, par_by_comp, d$C[i, ],
+                                   lower, upper, m)
       }
     }
 
@@ -122,11 +120,15 @@ loglik.dfr_series_md <- function(model, ...) {
 }
 
 
-#' Compute integral for left/interval censored contributions
+#' Log-likelihood of one left- or interval-censored row
 #'
-#' Integrates `[sum_{j in C_i} h_j(t)] * S_sys(t)` over `(lower, upper)`.
-#' Returns `NA_real_` when \code{\link[stats]{integrate}} fails to converge,
-#' so the caller can steer the optimizer away from pathological regions.
+#' The probability is the integral of `[sum_{j in C_i} h_j(t)] * S_sys(t)` over
+#' `(lower, upper)`. Two steps keep it accurate when the inspection comes long
+#' after the failures the parameters predict, where the integrand is a narrow
+#' peak near `lower` that \code{\link[stats]{integrate}} would otherwise step
+#' over. The part of the interval in which survival has fallen below exp(-750)
+#' is cut off, and the integral is taken over log time. Survival to `lower` is
+#' factored out so that it cannot underflow.
 #'
 #' @param h_fns list of hazard closures
 #' @param H_fns list of cumulative hazard closures
@@ -135,22 +137,54 @@ loglik.dfr_series_md <- function(model, ...) {
 #' @param lower lower integration bound
 #' @param upper upper integration bound
 #' @param m number of components
-#' @return numeric integral value, or \code{NA_real_} on non-convergence.
+#' @return The log probability, or \code{-Inf} when the integral is zero or
+#'   \code{\link[stats]{integrate}} does not converge, so that an optimizer
+#'   moves away.
 #' @keywords internal
-censored_integral <- function(h_fns, H_fns, par_by_comp, C_i,
-                              lower, upper, m) {
-  integrand <- function(t) {
-    h_cand <- 0
-    H_sys <- 0
-    for (j in seq_len(m)) {
-      par_j <- par_by_comp[[j]]
-      H_sys <- H_sys + H_fns[[j]](t, par = par_j)
-      if (C_i[j]) h_cand <- h_cand + h_fns[[j]](t, par = par_j)
-    }
-    h_cand * exp(-H_sys)
+censored_loglik <- function(h_fns, H_fns, par_by_comp, C_i,
+                            lower, upper, m) {
+  cum_haz <- function(t) {
+    total <- 0
+    for (j in seq_len(m)) total <- total + H_fns[[j]](t, par = par_by_comp[[j]])
+    total
   }
-  result <- try(integrate(integrand, lower, upper, rel.tol = 1e-6,
-                          stop.on.error = FALSE), silent = TRUE)
-  if (inherits(result, "try-error") || result$message != "OK") return(NA_real_)
-  result$value
+  H_lower <- if (lower > 0) cum_haz(lower) else 0
+  if (!is.finite(H_lower)) return(-Inf)
+
+  spent <- function(t) isTRUE(cum_haz(t) - H_lower > 750)
+  if (is.infinite(upper)) {
+    upper <- max(1, 2 * lower)
+    for (step in 1:200) {
+      if (spent(upper)) break
+      upper <- 2 * upper
+    }
+  }
+  for (step in 1:200) {
+    mid <- lower + (upper - lower) / 2
+    if (!spent(mid)) break
+    upper <- mid
+  }
+
+  density <- function(t) {
+    h_cand <- 0
+    for (j in which(C_i)) {
+      h_cand <- h_cand + h_fns[[j]](t, par = par_by_comp[[j]])
+    }
+    h_cand * exp(H_lower - cum_haz(t))
+  }
+  # With t = upper * exp(-s), s runs from 0 to log(upper / lower)
+  in_log_time <- function(s) {
+    t <- upper * exp(-s)
+    ifelse(t > 0, t * density(t), 0)
+  }
+  result <- try(
+    integrate(in_log_time, 0, if (lower > 0) log(upper / lower) else Inf,
+              rel.tol = 1e-8, abs.tol = 0, subdivisions = 200L,
+              stop.on.error = FALSE),
+    silent = TRUE
+  )
+  if (inherits(result, "try-error") || result$message != "OK") return(-Inf)
+  val <- result$value
+  if (!is.finite(val) || val <= 0) return(-Inf)
+  log(val) - H_lower
 }

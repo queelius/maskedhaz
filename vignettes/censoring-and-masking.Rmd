@@ -49,7 +49,7 @@ For a row of type $\omega$, the log-likelihood contribution is:
 - **Left**: $\log \int_0^{t_i} \left[\sum_{j \in C_i} h_j(u; \theta_j)\right] S_{\text{sys}}(u; \theta) \, du$
 - **Interval**: $\log \int_{t_i}^{t_{\text{upper},i}} \left[\sum_{j \in C_i} h_j(u; \theta_j)\right] S_{\text{sys}}(u; \theta) \, du$
 
-The exact and right contributions are closed-form regardless of the component family. Left and interval contributions require integration of the candidate-weighted instantaneous hazard over the observation interval, which `maskedhaz` does via `stats::integrate()`.
+The exact and right contributions are closed-form regardless of the component family. Left and interval contributions require integration of the candidate-weighted instantaneous hazard over the observation interval, which `maskedhaz` does via `stats::integrate()` in log time.
 
 ## Worked Examples
 
@@ -78,7 +78,7 @@ result <- fit(model)(df, par = c(1.5, 7, 0.05, 0.1))
 rbind(truth = c(2, 6, 0.08, 0.12), estimate = round(coef(result), 3))
 ```
 
-Recovery is reasonable: the Weibull scale (parameter 2) is almost exact, the two exponential rates are within 10%, and the Weibull shape is ~15% high. With only 317 exact failures and $p = 0.4$ (each non-failed component in the candidate set 40% of the time), this is normal sampling variation — not a problem with the method.
+Recovery is reasonable: the Weibull scale (parameter 2) is almost exact, the two exponential rates are within 10%, and the Weibull shape is about 24% high, which is 1.8 standard errors. With only 317 exact failures and $p = 0.4$ (each non-failed component in the candidate set 40% of the time), this is ordinary sampling variation.
 
 ### Left-censored
 
@@ -177,7 +177,7 @@ c(maskedhaz = ll_haz, maskedcauses = ll_mc,
   difference = abs(ll_haz - ll_mc))
 ```
 
-The two log-likelihoods agree to machine precision on this example (`integrate()`'s default relative tolerance of $10^{-8}$ gave us all the digits). This is a direct test of the numerical machinery: `maskedcauses` uses closed-form expressions for each contribution (which exist for exponential components), while `maskedhaz` uses `integrate()` for the left and interval contributions. The fact that they match end-to-end means the integration path is correct.
+The two log-likelihoods agree to rounding error on this example. `maskedhaz` asks `integrate()` for a relative tolerance of $10^{-8}$, and with smooth integrands like these it does much better. This is a direct test of the numerical machinery: `maskedcauses` uses closed-form expressions for each contribution (which exist for exponential components), while `maskedhaz` uses `integrate()` for the left and interval contributions. That they match shows the integration path is right for these rows.
 
 Because both packages return the *same* `fisher_mle` class on `fit()`, the cross-validation also works at the estimation level — you can fit the same data with both, compare `coef()`, `vcov()`, and `logLik()` side by side, and any agreement (or disagreement) is directly interpretable because the return types are identical.
 
@@ -222,4 +222,4 @@ Mixing distribution families (as in `vignette("custom-components")`) sidesteps t
 - Exact and right contributions are closed-form; left and interval use `integrate()`
 - Candidate sets encode whatever diagnostic information narrows the cause
 - Numerical likelihood agrees with `maskedcauses` closed-form to integrator tolerance
-- Exponential-only systems have identifiability limitations — mixed families don't
+- With exponential components, individual rates can be estimated only as far as exact, left or interval rows with small candidate sets separate them
