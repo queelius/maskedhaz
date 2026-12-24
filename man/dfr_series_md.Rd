@@ -59,6 +59,24 @@ the causing component is partially observed through candidate sets.
 \item{\code{"interval"}}{Failed in interval (t, t_upper)}
 }
 
+\strong{Parameters must be positive.} The log-likelihood is \code{-Inf}
+whenever any parameter is zero or negative. For a custom hazard with a signed
+parameter, such as a log-rate or a covariate coefficient, a fit that starts
+at positive values stops near zero, and \code{converged} is then
+\code{FALSE}. Rewrite such a hazard in terms of positive parameters before
+using it here.
+
+\strong{Fitting.} \code{fit()}, \code{score()} and \code{hess_loglik()} are
+the defaults from \pkg{likelihood.model}. They work the same in any unit of
+time, and \code{converged} is \code{TRUE} only when the estimate was checked
+to be close to a maximum. No bounds are needed to keep the parameters
+positive. When an estimate is close to zero compared with its uncertainty,
+its standard error is not reliable, because the likelihood cannot be
+evaluated on the other side of zero. With \code{method = "L-BFGS-B"}, \code{lower} and \code{upper}
+are respected; that method stops with an error if it tries values at which
+the log-likelihood is not finite, and then \code{"Nelder-Mead"} or
+\code{"BFGS"} is the better choice.
+
 \strong{Masking conditions}:
 \describe{
 \item{C1}{Failed component is in candidate set with probability 1}

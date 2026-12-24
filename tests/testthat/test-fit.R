@@ -102,3 +102,14 @@ test_that("MLE recovers Weibull params (identified with masked data)", {
   expect_equal(est[1], true_par[1], tolerance = 0.5)
   expect_equal(est[2], true_par[2], tolerance = 30)
 })
+
+test_that("fit keeps parameters within lower and upper", {
+  set.seed(42)
+  model <- make_weibull_model()
+  df <- rdata(model)(theta = c(2, 100, 1.5, 200), n = 200, tau = Inf, p = 0.5)
+
+  result <- fit(model)(df, par = c(1.2, 120, 1.2, 250), method = "L-BFGS-B",
+                       lower = 0.1, upper = c(1.5, Inf, Inf, Inf))
+  expect_equal(coef(result)[1], 1.5)
+  expect_true(result$converged)
+})

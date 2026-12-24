@@ -50,7 +50,7 @@ None; this is a new package.
 ## Notes on dependencies
 
 All Imports (`serieshaz`, `flexhaz`, `algebraic.dist`, `likelihood.model`,
-`maskedcauses`, `generics`, `numDeriv`, `stats`) are on CRAN.
+`maskedcauses`, `generics`, `stats`) are on CRAN.
 
 ## Vignettes
 

@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 
 `vignette("maskedhaz")` establishes that `fit(model)(df, par)` returns a `fisher_mle` object, which realises both the `mle_fit` concept (from `algebraic.mle`) and the `algebraic.dist` distribution interface. That gives us `coef`, `vcov`, `confint`, `se`, `bias`, `observed_fim`, `score_val`, and a `logLik` method, all through generics the `maskedhaz` package itself never implemented.
 
-This vignette takes the next step: **everything `hypothesize` does works on these fits directly.** No bridge code, no wrappers, just generics flowing through generics. We'll work through five questions a statistician would actually ask about a real analysis, using a different test machinery for each.
+This vignette takes the next step: **everything `hypothesize` does works on these fits directly.** No bridge code, no wrappers, just generics flowing through generics. We'll work through six questions a statistician would actually ask about a real analysis, using a different test machinery for each.
 
 ```{r libs}
 library(maskedhaz)
@@ -107,31 +107,50 @@ c(shape1_adj = pval(adjusted[[1]]),
 
 With only two tests, Bonferroni simply doubles each p-value; both remain far below 0.05. The point is that `adjust_pval()` returns `hypothesis_test` objects — they continue to compose with the rest of the algebra. You could hand these adjusted tests into `is_significant_at()`, `invert_test()`, or anything else that expects a test.
 
-## Question 4: Composite Hypotheses
+## Question 4: Testing Both Shapes Together
 
-A different but related question: is the *conjunction* "shape1 = 1 AND shape2 = 1" supported by the data? Two natural ways to build a test:
+The LRT in Question 1 tested both shapes at once. The Wald version of that joint test needs the covariance matrix of the two shape estimates, not only their standard errors, because the estimates come from the same data and are correlated:
 
-**Intersection-union via max p-value**. `intersection_test()` takes the max of the individual p-values. If the max is small, both individual tests rejected, so the intersection rejects too.
+```{r joint-wald}
+shapes <- c(1, 3)
+cov2cor(vcov(fit_alt))[1, 3]
+
+w_joint <- wald_test(est[shapes], vcov = vcov(fit_alt)[shapes, shapes],
+                     null_value = c(1, 1))
+w_joint
+```
+
+This has 2 degrees of freedom, like the LRT, and rejects just as clearly.
+
+It is tempting to combine the two p-values from Question 2 instead. What that does depends on the rule.
+
+**The larger p-value.** `intersection_test()` takes the maximum. It rejects only if both tests reject, so it answers a different question: do *both* shapes differ from 1? Its null hypothesis is that at least one of them equals 1. The tests need not be independent.
 
 ```{r intersection}
-comp_intersection <- intersection_test(w_shape1, w_shape2)
-pval(comp_intersection)
+pval(intersection_test(w_shape1, w_shape2))
 ```
 
-**Fisher's method for combining independent p-values**. Under the conjunction null, `-2 \sum \log p_i` follows $\chi^2_{2k}$. `fisher_combine()` implements this.
+**Fisher's method.** `fisher_combine()` refers $-2 \sum \log p_i$ to $\chi^2_{2k}$, which is correct only for independent p-values. Tests from one fit are not independent, so do not use it for `w_shape1` and `w_shape2`. It is the right tool for separate data sets. Suppose a second, independent batch of 100 systems comes in:
 
 ```{r fisher-combine}
-comp_fisher <- fisher_combine(w_shape1, w_shape2)
-comp_fisher
+set.seed(43)
+df2 <- rdata(true_model)(theta = c(2, 5, 2, 8), n = 100, tau = 10, p = 0.3)
+
+lrt_batch2 <- lrt(
+  logLik(suppressWarnings(fit(null_model)(df2, par = c(0.1, 0.1)))),
+  logLik(suppressWarnings(fit(alt_model)(df2, par = c(1.5, 4, 1.5, 6))))
+)
+
+fisher_combine(lrt_result, lrt_batch2)
 ```
 
-Both agree that the data contradicts the composite exponential null, but with different levels of sensitivity (Fisher's method uses more of the information in moderate p-values; max-p is conservative when some tests are strong and others weak).
+The null hypothesis here is that the exponential family is adequate for both batches. The parameters of the two batches need not be equal.
 
 ## Question 5: A Score Test Without Refitting
 
-The LRT and Wald tests both required fitting the full Weibull model. A **score test** can evaluate a null hypothesis using only the null model and the full-model score/Hessian machinery — no alternative-fit needed. This is useful when the alternative is expensive to fit or not globally identified.
+The LRT and Wald tests both required fitting the full Weibull model. A **score test** needs only the null fit, plus the score and Hessian of the full model at that point. This is useful when the full model is expensive to fit.
 
-For the composite null "all shapes = 1, scales from the null MLE," we evaluate the score and observed Fisher information of the Weibull-series model at the null parameter vector.
+The null hypothesis is again that both shapes equal 1. The scales are free, and the null fit supplies them. We evaluate the score and observed Fisher information of the Weibull-series model at the null estimate.
 
 ```{r score-test}
 # Map the exp-series MLE into the Weibull parameter space:
@@ -145,11 +164,16 @@ I_at_null <- -hess_loglik(alt_model)(df, par = null_in_alt)
 
 s_at_null
 
-sc <- score_test(s_at_null, I_at_null, null_value = null_in_alt)
+# The hypothesis restricts the two shapes only. The scales were estimated, so
+# the information about the shapes is what is left after allowing for them.
+I_shapes <- solve(solve(I_at_null)[shapes, shapes])
+sc <- score_test(s_at_null[shapes], I_shapes, null_value = c(1, 1))
 sc
 ```
 
-Two things worth pointing out. First, the test statistic $s^\top I^{-1} s$ and its $\chi^2_4$ reference distribution come out large — the null is rejected strongly, agreeing with the LRT and Wald results. Second, look at the *components* of the score vector: positions 1 and 3 (the shape entries) are far from zero, while positions 2 and 4 (the scales) are nearly zero. The likelihood gradient at the null "wants" to move shape up, not scale; the null MLE already got the scales roughly right for a shape-1 fit. That's diagnostic information the LRT doesn't give you for free.
+The null is rejected strongly, in agreement with the LRT and the joint Wald test. Look at the score vector: the shape entries (positions 1 and 3) are far from zero, and the scale entries (2 and 4) are close to zero. The scale entries have to be close to zero, because the exponential model was maximised over them.
+
+That is also why the test has 2 degrees of freedom and not 4. Two parameters are restricted by the hypothesis, and the other two were estimated. Passing the whole score vector and the whole information matrix to `score_test()` gives nearly the same statistic here, but compares it with $\chi^2_4$, which makes the p-value too large.
 
 ## Question 6: Confidence Intervals by Test Inversion
 
@@ -196,15 +220,17 @@ The p-values agree. The test statistic, dof, and conclusion are the same because
 
 ## Summary
 
-We ran six distinct hypothesis-testing analyses on the same fitted model, each using a different test machinery:
+We asked six questions, each with a different test:
 
 | Question | Test | `hypothesize` function | Input from `maskedhaz` fit |
 |----------|------|-----------------------|---------------------------|
 | Is the simpler model enough? | LRT | `lrt()` | `logLik(fit_null)`, `logLik(fit_alt)` |
 | Is each parameter different from the null value? | Wald | `wald_test()` | `coef(fit)`, `se(fit)` |
 | Family-wise error control | Multiple testing | `adjust_pval()` | list of Wald tests |
-| Is the composite null rejected? | Intersection-union, Fisher | `intersection_test()`, `fisher_combine()` | individual tests |
-| Alt-model-free null rejection | Score | `score_test()` | `score()`, `hess_loglik()` from the alt model at the null point |
+| Are both shapes 1? | Joint Wald | `wald_test()` with `vcov` | `coef(fit)`, `vcov(fit)` |
+| Do both shapes differ from 1? | Intersection-union | `intersection_test()` | individual tests |
+| What do separate data sets say together? | Fisher's method | `fisher_combine()` | one test per data set |
+| Can we reject without fitting the full model? | Score | `score_test()` | `score()`, `hess_loglik()` of the full model at the null estimate |
 | Confidence interval as rejection set | Test inversion | `invert_test()` | a test-fn parameterised by the null value |
 
 None of this is `maskedhaz`-specific. Everything works through the `logLik` / `coef` / `vcov` / `se` / `score_val` / `observed_fim` generics that `algebraic.mle` and `likelihood.model` wired up long before `hypothesize` existed. The layered design lets each package do its one job well; capabilities compose transparently.

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `maskedhaz` provides likelihood-based inference for series systems with masked component cause of failure, using arbitrary dynamic failure rate (DFR) component distributions. Given series system data where the causing component is uncertain (masked), it computes log-likelihood, score, Hessian, and MLE for the component parameters.
 
-The package decouples from closed-form assumptions: any `dfr_dist` component distribution works, with numerical integration for censored observations and `numDeriv` for derivatives.
+The package decouples from closed-form assumptions: any `dfr_dist` component distribution works, with numerical integration for censored observations. The score, Hessian and solver are the defaults of `likelihood.model`.
 
 ## Development Commands
 
@@ -27,13 +27,13 @@ Always run `devtools::document()` after modifying roxygen2 comments. NAMESPACE i
 - `serieshaz` — Series system distributions (Phase 1)
 - `flexhaz` — DFR component distributions and constructors
 - `algebraic.dist` — Distribution interface generics
-- `likelihood.model` — Likelihood model interface + `fisher_mle` class
+- `likelihood.model` (>= 1.1.0): likelihood model interface, default `score()`, `hess_loglik()` and `fit()`, `fisher_mle` class
 - `generics` — Generic function infrastructure (`fit`)
-- `numDeriv` — Numerical score and Hessian
-- `stats` — `integrate`, `optim`, `runif`
+- `maskedcauses`: owns the `cause_probability` and `conditional_cause_probability` generics; also used for cross-validation against closed forms
+- `stats`: `integrate`, `runif`
 
 **Optional (Suggests):**
-- `maskedcauses` — Cross-validation against closed-form exponential/Weibull
+- `algebraic.mle`, `hypothesize`: used in vignettes
 - `testthat`, `knitr`, `rmarkdown`
 
 ## Architecture
@@ -86,22 +86,14 @@ ll_fn(df, par = c(0.1, 0.2))  # evaluates log-likelihood
 **Left + interval-censored** (integration path): Uses `stats::integrate()` per observation.
 - Integrates `[sum_{j in C_i} h_j(t)] * S_sys(t)` over the relevant interval.
 
-### Score and Hessian
+### Score, Hessian and MLE Fitting
 
-Always uses `numDeriv::grad()` and `numDeriv::hessian()` on the log-likelihood. No analytical derivatives in this package — that complexity is deferred to component-level `dfr_dist` objects.
-
-### MLE Fitting
-
-`fit.dfr_series_md` uses `stats::optim()` with numerical score. Returns a `fisher_mle` object with standard methods: `coef()`, `vcov()`, `logLik()`, `confint()`, `summary()`.
-
-Auto-switches from Nelder-Mead to BFGS for single-parameter models.
+There are no methods here. `dfr_series_md` inherits `score.likelihood_model`, `hess_loglik.likelihood_model` and `fit.likelihood_model` from `likelihood.model`. Do not add local copies: the ones removed in 0.2.0 used fixed or badly scaled steps, and `fit()` reported convergence short of the maximum in large units. If a fit is wrong, repair `likelihood.model`.
 
 ## Source File Organization
 
 - `R/dfr_series_md.R` — Constructor, type predicate, print method
-- `R/loglik.R` — `loglik.dfr_series_md` + `censored_integral` helper
-- `R/score_hess.R` — `score.dfr_series_md`, `hess_loglik.dfr_series_md` (numDeriv)
-- `R/fit.R` — `fit.dfr_series_md` (optim → fisher_mle)
+- `R/loglik.R` — `loglik.dfr_series_md` + `censored_loglik` helper (left and interval rows)
 - `R/rdata.R` — `rdata.dfr_series_md` (data generation)
 - `R/methods.R` — `assumptions`, `ncomponents`, `component_hazard`, `conditional_cause_probability`, `cause_probability`
 - `R/utils.R` — `decode_candidate_matrix`, `extract_md_data`, `generate_masked_series_data`
@@ -117,13 +109,13 @@ Tests in `tests/testthat/` (10 files):
 - `test-fit.R` — Parameter recovery, convergence, fisher_mle methods
 - `test-rdata.R` — Data structure, censoring, masking, custom columns
 - `test-censoring.R` — Left/interval/right contributions, analytical match
-- `test-cross-validate.R` — Against `maskedcauses` (skipped if not installed)
+- `test-cross-validate.R`: likelihood, estimates and standard errors against `maskedcauses`, in several units of time
 - `test-methods.R` — assumptions, ncomponents, conditional/marginal cause probabilities
 - `test-utils.R` — decode_candidate_matrix, extract_md_data, generate_masked_series_data
 
 ### Key Identifiability Constraint
 
-Exponential series systems are **not identifiable** for individual rates from system-level masked data alone — only the sum of rates is identifiable. Tests account for this by checking `sum(coef(result))`.
+For exponential components the failure times carry information about the sum of the rates only. Individual rates are identified through the candidate sets, so not with full masking or only right-censored rows. Tests with heavy masking therefore check `sum(coef(result))`.
 
 ## Masking Conditions (C1-C2-C3)
 
@@ -131,4 +123,4 @@ Exponential series systems are **not identifiable** for individual rates from sy
 - **C2**: Candidate sets are generated uniformly given the failed component
 - **C3**: Masking probabilities are independent of system parameters
 
-These conditions come from the foundational paper at `~/github/papers/masked-causes-in-series-systems/paper.tex` (Theorem 7).
+These conditions come from the foundational paper at `~/github/archived/masked/masked-causes-in-series-systems/paper.tex` (Theorem 7).

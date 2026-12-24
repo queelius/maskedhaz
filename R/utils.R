@@ -52,10 +52,12 @@ extract_model_defaults <- function(model) {
 #' @param omega column name for observation type
 #' @param candset column prefix for candidate set indicators
 #' @param lifetime_upper column name for interval upper bound
+#' @param m number of components in the model. When given, the candidate set
+#'   columns must be numbered 1 to \code{m}.
 #' @return list with components: t, t_upper, omega, C, m, n
 #' @keywords internal
 extract_md_data <- function(df, lifetime, omega, candset,
-                            lifetime_upper = NULL) {
+                            lifetime_upper = NULL, m = NULL) {
   n <- nrow(df)
   if (n == 0) stop("df is empty")
   if (!lifetime %in% colnames(df))
@@ -66,6 +68,13 @@ extract_md_data <- function(df, lifetime, omega, candset,
   cmat <- decode_candidate_matrix(df, candset)
   if (is.null(cmat) || ncol(cmat) == 0)
     stop("no candidate set found for candset prefix '", candset, "'")
+  if (!is.null(m)) {
+    found <- as.integer(sub(candset, "", colnames(cmat)))
+    if (!identical(found, seq_len(m)))
+      stop("the model has ", m, " components, so df needs candidate set columns ",
+           candset, "1 to ", candset, m, "; found ",
+           paste(colnames(cmat), collapse = ", "))
+  }
   m <- ncol(cmat)
 
   omega_vals <- as.character(df[[omega]])

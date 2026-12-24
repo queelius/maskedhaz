@@ -4,7 +4,7 @@
 \alias{extract_md_data}
 \title{Extract and validate masked data from a data frame}
 \usage{
-extract_md_data(df, lifetime, omega, candset, lifetime_upper = NULL)
+extract_md_data(df, lifetime, omega, candset, lifetime_upper = NULL, m = NULL)
 }
 \arguments{
 \item{df}{masked data frame}
@@ -16,6 +16,9 @@ extract_md_data(df, lifetime, omega, candset, lifetime_upper = NULL)
 \item{candset}{column prefix for candidate set indicators}
 
 \item{lifetime_upper}{column name for interval upper bound}
+
+\item{m}{number of components in the model. When given, the candidate set
+columns must be numbered 1 to \code{m}.}
 }
 \value{
 list with components: t, t_upper, omega, C, m, n

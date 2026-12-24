@@ -1,7 +1,7 @@
 Package: maskedhaz
 Title: Masked-Cause Likelihood Models for Series Systems with Arbitrary
     Hazard Components
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Alexander", "Towell", , "lex@metafunctor.com",
                   role = c("aut", "cre"))
 Description: Likelihood-based inference for series systems with masked
@@ -21,13 +21,12 @@ RoxygenNote: 7.3.3
 Depends:
     R (>= 3.5.0)
 Imports:
-    serieshaz,
-    flexhaz,
+    serieshaz (>= 0.3.0),
+    flexhaz (>= 0.6.0),
     algebraic.dist,
-    likelihood.model,
-    maskedcauses,
+    likelihood.model (>= 1.1.0),
+    maskedcauses (>= 0.11.0),
     generics,
-    numDeriv,
     stats
 Suggests:
     testthat (>= 3.0.0),

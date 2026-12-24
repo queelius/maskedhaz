@@ -87,3 +87,26 @@ test_that("loglik with singleton candidate sets (known cause)", {
   val <- ll_fn(df, par = c(0.1, 0.2, 0.3))
   expect_true(is.finite(val))
 })
+
+test_that("candidate columns must match the model's components", {
+  df <- data.frame(t = 1, omega = "exact", x1 = TRUE, x2 = FALSE, x3 = FALSE)
+  par <- c(0.1, 0.2, 0.3)
+  ll <- loglik(make_exp_model())
+  expect_true(is.finite(ll(df, par)))
+
+  # A fourth suspect cannot be dropped without changing the likelihood
+  expect_error(ll(cbind(df, x4 = TRUE), par))
+  # x2..x4 are not components 1..3
+  expect_error(ll(setNames(df, c("t", "omega", "x2", "x3", "x4")), par))
+})
+
+test_that("an overflowing hazard gives -Inf and does not stop a fit", {
+  # Inf * 0 for a component outside the candidate set made the comparison NA,
+  # and fit(method = "BFGS") stopped with "missing value where TRUE/FALSE
+  # needed" when a step tried a large Gompertz rate.
+  model <- dfr_series_md(components = list(dfr_exponential(), dfr_gompertz()),
+                         n_par = c(1L, 2L))
+  df <- data.frame(t = c(50, 60), omega = "exact",
+                   x1 = TRUE, x2 = c(FALSE, TRUE))
+  expect_identical(loglik(model)(df, c(0.1, 0.01, 20)), -Inf)
+})
