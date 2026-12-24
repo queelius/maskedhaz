@@ -21,7 +21,7 @@ RoxygenNote: 7.3.3
 Depends:
     R (>= 3.5.0)
 Imports:
-    serieshaz,
+    serieshaz (>= 0.3.0),
     flexhaz (>= 0.6.0),
     algebraic.dist,
     likelihood.model (>= 1.1.0),
